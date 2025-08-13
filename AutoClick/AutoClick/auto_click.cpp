@@ -110,7 +110,8 @@ AutoClickWidget::AutoClickWidget(QWidget *parent)
       repeat_times_edit_(nullptr),
       interval_edit_(nullptr),
       target_pix(QPixmap(":/Resources/target.png")),
-      hotkey_(nullptr) {
+      hotkey_(nullptr),
+      stop_hotkey_(nullptr) {
   init_widget();
 }
 
@@ -136,9 +137,14 @@ void AutoClickWidget::init_widget() {
   selected_region_ = kNullPaintRegin;
 
   if (!hotkey_) {
-    hotkey_ = new QHotkey(QKeySequence("shift+alt+a"), true, this);
+    hotkey_ = new QHotkey(QKeySequence("shift+alt+f1"), true, this);
     connect(hotkey_, &QHotkey::activated, this,
             &AutoClickWidget::handle_hotkey_activated);
+  }
+  if (!stop_hotkey_) {
+    hotkey_ = new QHotkey(QKeySequence("shift+alt+f2"), true, this);
+    connect(hotkey_, &QHotkey::activated, this,
+            &AutoClickWidget::stop_click_slot);
   }
 }
 
@@ -173,7 +179,7 @@ void AutoClickWidget::init_control_widget() {
     repeat_times_edit_->setPlaceholderText("Times");
     // 限制:什么都不输入 | 0-100数字;
     repeat_times_edit_->setValidator(new QRegularExpressionValidator(
-        QRegularExpression("[1-9]?[0-9]?$|100$|0$"), nullptr));
+        QRegularExpression("-?[1-9]?[0-9]?$|100$|0$"), nullptr));
     //    repeat_times_edit_->hide();
     repeat_times_edit_->setFixedSize(kButtonDefaultSize);
     repeat_times_edit_->setFont(kFont);
@@ -428,7 +434,7 @@ void AutoClickWidget::start_click() {
 }
 
 void AutoClickWidget::timer_timeout_auto_click_slot() {
-  if (click_count_ > click_count_plan_) {
+  if (click_count_plan_ >= 0 && click_count_ > click_count_plan_) {
     stop_click_slot();
   }
   QPoint base = selected_region_.boundingRect().topLeft();
@@ -439,7 +445,9 @@ void AutoClickWidget::timer_timeout_auto_click_slot() {
   SetCursorPos(static_cast<int>(x), static_cast<int>(y));
   mouse_event(MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_LEFTDOWN, x, y, 0, 0);
   mouse_event(MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_LEFTUP, x, y, 0, 0);
-  ++click_count_;
+  if (click_count_plan_ >= 0) {
+    ++click_count_;
+  }
 }
 
 void AutoClickWidget::stop_click_slot() {

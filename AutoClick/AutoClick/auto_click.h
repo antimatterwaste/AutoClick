@@ -117,6 +117,7 @@ class AutoClickWidget : public BasalWidget {
 
   QPixmap target_pix;
   QHotkey *hotkey_;
+  QHotkey *stop_hotkey_;
 };
 
 #endif  // AUTOCLICKWIDGET_H
