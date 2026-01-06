@@ -177,9 +177,9 @@ void AutoClickWidget::init_control_widget() {
         "87, 100);border-style:outset;border-radius:0px;"
         "color:rgb(50, 255, 14)}");
     repeat_times_edit_->setPlaceholderText("Times");
-    // 限制:什么都不输入 | 0-100数字;
+    // 限制:什么都不输入 | 0-10000数字;
     repeat_times_edit_->setValidator(new QRegularExpressionValidator(
-        QRegularExpression("-?[1-9]?[0-9]?$|100$|0$"), nullptr));
+        QRegularExpression("0$|[1-9][0-9]{0,3}$|10000$"), nullptr));
     //    repeat_times_edit_->hide();
     repeat_times_edit_->setFixedSize(kButtonDefaultSize);
     repeat_times_edit_->setFont(kFont);
