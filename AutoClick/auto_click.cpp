@@ -178,8 +178,7 @@ void AutoClickWidget::init_control_widget() {
         "color:rgb(50, 255, 14)}");
     repeat_times_edit_->setPlaceholderText("Times");
     // 限制:什么都不输入 | 0-10000数字;
-    repeat_times_edit_->setValidator(new QRegularExpressionValidator(
-        QRegularExpression("0$|[1-9][0-9]{0,3}$|10000$"), nullptr));
+    repeat_times_edit_->setValidator(new QIntValidator(-1, INT_MAX));
     //    repeat_times_edit_->hide();
     repeat_times_edit_->setFixedSize(kButtonDefaultSize);
     repeat_times_edit_->setFont(kFont);
@@ -216,11 +215,18 @@ void AutoClickWidget::init_control_widget() {
     interval_edit_->view()->parentWidget()->setWindowFlag(
         Qt::FramelessWindowHint);
     interval_edit_->addItem("0.1s", 100);
+    interval_edit_->addItem("0.2s", 200);
+    interval_edit_->addItem("0.3s", 300);
+    interval_edit_->addItem("0.4s", 400);
     interval_edit_->addItem("0.5s", 500);
     interval_edit_->addItem("1s", 1000);
+    interval_edit_->addItem("2s", 2000);
     interval_edit_->addItem("3s", 3000);
+    interval_edit_->addItem("4s", 4000);
     interval_edit_->addItem("5s", 5000);
     interval_edit_->addItem("10s", 10000);
+    interval_edit_->addItem("2min", 120000);
+    interval_edit_->addItem("5min", 300000);
   }
   // 控制模组父控件;
   if (!control_widget_) {
@@ -248,7 +254,7 @@ void AutoClickWidget::start_select_region() {
 void AutoClickWidget::set_selected_region_slot() {
   selected_region_ = preview_region_;
   if (repeat_times_edit_) {
-    click_count_plan_ = repeat_times_edit_->text().toLong();
+    click_count_plan_ = repeat_times_edit_->text().toInt();
   }
   hide();
   start_click();
@@ -434,7 +440,8 @@ void AutoClickWidget::start_click() {
 }
 
 void AutoClickWidget::timer_timeout_auto_click_slot() {
-  if (click_count_plan_ >= 0 && click_count_ > click_count_plan_) {
+  if (click_count_plan_ >= 0 && click_count_plan_ >= 0 &&
+      click_count_ > click_count_plan_) {
     stop_click_slot();
   }
   QPoint base = selected_region_.boundingRect().topLeft();
