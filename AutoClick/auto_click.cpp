@@ -9,11 +9,13 @@
 #include <QHotkey>
 #include <QLineEdit>
 #include <QListView>
+#include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPushButton>
 #include <QRegularExpressionValidator>
 #include <QShortcut>
+#include <QSystemTrayIcon>
 #include <QTime>
 #include <QTimer>
 #include <QWidget>
@@ -118,20 +120,15 @@ AutoClickWidget::AutoClickWidget(QWidget *parent)
 AutoClickWidget::~AutoClickWidget() {}
 
 void AutoClickWidget::init_widget() {
-  // 主控件;
-  //  setWindowFlags(Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint |
-  //  Qt::Tool); setAttribute(Qt::WA_DeleteOnClose, true);
-  //  setAttribute(Qt::WA_TranslucentBackground, true);
+  createSystemTray();
   setWindowFlag(Qt::Tool);
   setAttribute(Qt::WA_MouseTracking, true);
   setAttribute(Qt::WA_TranslucentBackground, true);
   setFixedSize(qApp->desktop()->size());
   move(0, 0);
 
-  // `配置`控件;
   init_control_widget();
 
-  // region变量;
   full_region_ = QRegion(qApp->desktop()->rect(), QRegion::Rectangle);
   preview_region_ = kNullPaintRegin;
   selected_region_ = kNullPaintRegin;
@@ -149,7 +146,6 @@ void AutoClickWidget::init_widget() {
 }
 
 void AutoClickWidget::init_control_widget() {
-  // `开始点击`按钮;
   if (!button_) {
     button_ = new QPushButton(this);
     connect(button_, &QPushButton::clicked, this,
@@ -165,9 +161,7 @@ void AutoClickWidget::init_control_widget() {
         "MingLiU-ExtB;}");
     button_->setFont(kFont);
     button_->setFixedSize(kButtonDefaultSize);
-    //    button_->hide();
   }
-  // 次数输入器;
   if (!repeat_times_edit_) {
     repeat_times_edit_ = new QLineEdit(this);
     connect(repeat_times_edit_, &QLineEdit::returnPressed, this,
@@ -177,13 +171,10 @@ void AutoClickWidget::init_control_widget() {
         "87, 100);border-style:outset;border-radius:0px;"
         "color:rgb(50, 255, 14)}");
     repeat_times_edit_->setPlaceholderText("Times");
-    // 限制:什么都不输入 | 0-10000数字;
     repeat_times_edit_->setValidator(new QIntValidator(-1, INT_MAX));
-    //    repeat_times_edit_->hide();
     repeat_times_edit_->setFixedSize(kButtonDefaultSize);
     repeat_times_edit_->setFont(kFont);
   }
-  // 点击时间间隔输入器;
   if (!interval_edit_) {
     interval_edit_ = new QComboBox(this);
     int downArrowWidth = kButtonDefaultSize.height() / 3;
@@ -193,16 +184,37 @@ void AutoClickWidget::init_control_widget() {
             "QComboBox{background-color:rgba(46, 139, "
             "87, 100);border-style:outset;border-radius:0px;"
             "color:rgb(50, 255, "
-            "14)}QComboBox::down-arrow{border-image:url(:/Resources/"
+            "14)}"
+            "QComboBox::down-arrow{border-image:url(:/Resources/"
             "down-arrow.png);background-image-width:%1px;background-image-"
             "height:"
-            "%2px;}QComboBox::drop-down{border:none;}QComboBox "
+            "%2px;}"
+            "QComboBox::drop-down{border:none;}"
+            "QComboBox "
             "QAbstractItemView{border:none;outline:0px;background:transparent;"
-            "background-color:rgba("
-            "16, 109, "
-            "57, 100);color:rgb(50, 255, 14)}QComboBox "
+            "background-color:rgba(16, 109, 57, 100);color:rgb(50, 255, 14);}"
+            "QComboBox "
             "QAbstractItemView::item:selected{background-color:rgb(128, 128, "
-            "128)}")
+            "128);}"
+
+            "QComboBox QScrollBar:vertical{"
+            "    background-color: transparent;"
+            "    width: 8px;"
+            "    margin: 0px;"
+            "}"
+            "QComboBox QScrollBar::handle:vertical{"
+            "    background-color: rgba(255, 255, 255, 100);"
+            "    border-radius: 4px;"
+            "    min-height: 20px;"
+            "}"
+            "QComboBox QScrollBar::add-line:vertical, "
+            "QScrollBar::sub-line:vertical{"
+            "    height: 0px;"
+            "}"
+            "QComboBox QScrollBar::add-page:vertical, "
+            "QScrollBar::sub-page:vertical{"
+            "    background: transparent;"
+            "}")
             .arg(downArrowWidth)
             .arg(downArrowHeight));
     interval_edit_->setValidator(new QRegularExpressionValidator(
@@ -215,9 +227,7 @@ void AutoClickWidget::init_control_widget() {
     interval_edit_->view()->parentWidget()->setWindowFlag(
         Qt::FramelessWindowHint);
     interval_edit_->addItem("0.1s", 100);
-    interval_edit_->addItem("0.2s", 200);
     interval_edit_->addItem("0.3s", 300);
-    interval_edit_->addItem("0.4s", 400);
     interval_edit_->addItem("0.5s", 500);
     interval_edit_->addItem("1s", 1000);
     interval_edit_->addItem("2s", 2000);
@@ -225,10 +235,12 @@ void AutoClickWidget::init_control_widget() {
     interval_edit_->addItem("4s", 4000);
     interval_edit_->addItem("5s", 5000);
     interval_edit_->addItem("10s", 10000);
+    interval_edit_->addItem("20s", 20000);
+    interval_edit_->addItem("30s", 30000);
+    interval_edit_->addItem("1min", 60000);
     interval_edit_->addItem("2min", 120000);
     interval_edit_->addItem("5min", 300000);
   }
-  // 控制模组父控件;
   if (!control_widget_) {
     control_widget_ = new QWidget(this);
     int width = button_->width() + repeat_times_edit_->width() +
@@ -265,10 +277,7 @@ void AutoClickWidget::stop_select_region() {}
 void AutoClickWidget::mousePressEvent(QMouseEvent *event) {
   current_mouse_pos_ = event->pos();
   if (Qt::RightButton == event->button()) {
-    // 右键点击;
     if (kNullPaintRegin == preview_region_) {
-      // close();
-      // 转而使用hide();, 为了解决最后一次点击右键, 把鼠标事件传给桌面;
       hide();
     } else {
       is_in_preview_mode_ = false;
@@ -277,7 +286,6 @@ void AutoClickWidget::mousePressEvent(QMouseEvent *event) {
       update();
     }
   } else {
-    // 左键点击;
     is_left_button_pressed_ = true;
     set_option_control_visible(false);
     is_in_preview_mode_ = true;
@@ -300,7 +308,6 @@ void AutoClickWidget::mouseReleaseEvent(QMouseEvent *event) {
     repeat_times_edit_->setFocus();
     update();
   } else {
-    // 无视所有非左键造成的鼠标release;
     event->ignore();
     return;
   }
@@ -308,7 +315,6 @@ void AutoClickWidget::mouseReleaseEvent(QMouseEvent *event) {
 
 void AutoClickWidget::mouseMoveEvent(QMouseEvent *event) {
   current_mouse_pos_ = event->pos();
-  //  if (is_left_button_pressed_) {
   int bx = begin_select_point_.x();
   int by = begin_select_point_.y();
   int ex = event->pos().x();
@@ -339,11 +345,9 @@ void AutoClickWidget::mouseMoveEvent(QMouseEvent *event) {
     bottomRight = event->pos();
   }
   if (is_left_button_pressed_) {
-    // 左键点下才更新绘制区域;
     QRect previewRect(topLeft, bottomRight);
     preview_region_ = QRegion(previewRect, QRegion::Rectangle);
   }
-  //  }
   update();
 }
 
@@ -358,13 +362,11 @@ void AutoClickWidget::paintEvent(QPaintEvent *event) {
   painter.drawRect(rect());
   painter.setClipRegion(rect());
 
-  // 左键点下, 并且没有选择任何区域, 画十字线only;
   if (!is_left_button_pressed_ && kNullPaintRegin == preview_region_) {
     painter.setPen(Qt::gray);
     painter.drawLine(0, QCursor::pos().y(), width(), QCursor::pos().y());
     painter.drawLine(QCursor::pos().x(), 0, QCursor::pos().x(), height());
   }
-  // 左键按下, 并且有选择区域, 画十字线 & 画区域;
   if (is_left_button_pressed_ && kNullPaintRegin != preview_region_) {
     int dx{0}, dy{0};
     switch (rect_type_) {
@@ -409,7 +411,6 @@ void AutoClickWidget::paintEvent(QPaintEvent *event) {
     painter.drawPixmap(centerOfPreview.x() - 15, centerOfPreview.y() - 15, 30,
                        30, target_pix);
   }
-  // 左键没按, 有选中区域, 画区域only;
   if (!is_left_button_pressed_ && kNullPaintRegin != preview_region_) {
     painter.setPen(Qt::NoPen);
     painter.setBrush(QColor(0, 0, 0, 1));
@@ -431,7 +432,6 @@ void AutoClickWidget::start_click() {
     click_timer_ = new QTimer(this);
     connect(click_timer_, &QTimer::timeout, this,
             &AutoClickWidget::timer_timeout_auto_click_slot);
-    //    click_timer_->setInterval(100);
   }
   if (interval_edit_) {
     click_timer_->start(interval_edit_->currentData().toInt());
@@ -465,6 +465,41 @@ void AutoClickWidget::stop_click_slot() {
 }
 
 void AutoClickWidget::handle_hotkey_activated() { start_select_region(); }
+
+void AutoClickWidget::createSystemTray() {
+  QSystemTrayIcon *tray = new QSystemTrayIcon;
+
+  QString text = "AC";
+  QFont font;
+  font.setFamily("microsoft yahei");
+  font.setPixelSize(50);
+  QFontMetrics metrics(font);
+  double ratio = static_cast<double>(metrics.width(text)) / metrics.height();
+  double pixel_size = 50. / ratio;
+  font.setPixelSize(pixel_size);
+  QPixmap pix(60, 60);
+  pix.fill(Qt::transparent);
+  QPainter painter(&pix);
+  painter.setPen(Qt::white);
+  painter.setFont(font);
+  painter.drawText(pix.rect(), Qt::AlignCenter, text);
+
+  tray->setIcon(pix);
+  tray->setToolTip("[start] shift+alt+f1  [stop] shift+alt+f2");
+  tray->show();
+
+  QMenu *menu = new QMenu;
+  QAction *exitAct = new QAction("quit");
+  QObject::connect(exitAct, &QAction::triggered, qApp, &QApplication::quit);
+
+  menu->addAction(exitAct);
+  tray->setContextMenu(menu);
+
+  QPixmap null_pix(1, 1);
+  null_pix.fill(Qt::transparent);
+  tray->showMessage("", "[start] shift + alt + F1\n\n[stop] shift + alt + F2",
+                    null_pix, 3000);
+}
 
 void AutoClickWidget::set_option_control_visible(bool bVisible) {
   if (control_widget_) {

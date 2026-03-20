@@ -13,28 +13,22 @@ class BasalWidget : public QWidget {
   explicit BasalWidget(QWidget *parent = nullptr);
 
  public:
-  // 背景颜色;
   void set_bg_color(const QColor &color);
-  // 背景颜色透明度;
   void set_bg_color_alpha(int alpha);
-  // 是否鼠标拖动;
   void set_movable(bool isDraggable);
-  // 设置为全屏大小;
   void set_full_screen();
 
  protected:
-  virtual void paintEvent(QPaintEvent *event);
-  virtual void mousePressEvent(QMouseEvent *event);
-  virtual void mouseReleaseEvent(QMouseEvent *event);
-  virtual void mouseMoveEvent(QMouseEvent *event);
+  void paintEvent(QPaintEvent *event);
+  void mousePressEvent(QMouseEvent *event);
+  void mouseReleaseEvent(QMouseEvent *event);
+  void mouseMoveEvent(QMouseEvent *event);
 
  private:
-  //// 属性;
-  QColor bg_color_;  // 填充颜色;
-  bool is_movable_;  // 是否可鼠标拖动;
-  //// 标记;
-  int mouse_button_type_;      // 鼠标按钮类型;
-  QPoint mouse_relative_pos_;  // 鼠标相对控件的位置;
+  QColor bg_color_;
+  bool is_movable_;
+  int mouse_button_type_;
+  QPoint mouse_relative_pos_;
 };
 
 enum rect_type {
@@ -58,7 +52,6 @@ class AutoClickWidget : public BasalWidget {
  public:
   AutoClickWidget(QWidget *parent);
   ~AutoClickWidget();
-  // 开始选择区域;
   void start_select_region();
 
  protected:
@@ -66,29 +59,22 @@ class AutoClickWidget : public BasalWidget {
   void mouseReleaseEvent(QMouseEvent *event);
   void mouseMoveEvent(QMouseEvent *event);
   void paintEvent(QPaintEvent *event);
-  // bool eventFilter(QObject* obj, QEvent* event);
+
  signals:
   void close_signal();
- private slots:
-  // 确认设置区域;
-  void set_selected_region_slot();
-  // 超时自动点击;
-  void timer_timeout_auto_click_slot();
-  // 停止自动点击;
-  void stop_click_slot();
 
+ private slots:
+  void set_selected_region_slot();
+  void timer_timeout_auto_click_slot();
+  void stop_click_slot();
   void handle_hotkey_activated();
 
  private:
-  // 开始点击;
+  void createSystemTray();
   void start_click();
-  // 初始化控件;
   void init_widget();
-  // 初始化控制模组;
   void init_control_widget();
-  // 取消选择区域;
   void stop_select_region();
-  // 控制选项控件显隐;
   void set_option_control_visible(bool bVisble);
 
  private:
@@ -118,6 +104,7 @@ class AutoClickWidget : public BasalWidget {
   QPixmap target_pix;
   QHotkey *hotkey_;
   QHotkey *stop_hotkey_;
+  QLabel *tipLabel;
 };
 
 #endif  // AUTOCLICKWIDGET_H
